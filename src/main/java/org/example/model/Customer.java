@@ -1,29 +1,49 @@
 package org.example.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
-public class Customer {
-    private Long id;
+@Entity
+@Table(name = "customers")
+public class Customer extends AbstractEntity {
     private String name;
     private String email;
     private Integer age;
+
+    @OneToMany(mappedBy = "customer", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Account> accounts;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+            name = "customer_employer",
+            joinColumns = @JoinColumn(name = "customer_id"),
+            inverseJoinColumns = @JoinColumn(name = "employer_id"))
+    @JsonIgnoreProperties("customers")
+    private Set<Employer> employers;
+
+    public Customer() {
+        this.accounts = new ArrayList<>();
+        this.employers = new HashSet<>();
+    }
 
     public Customer(String name, String email, Integer age) {
         this.name = name;
         this.email = email;
         this.age = age;
         this.accounts = new ArrayList<>();
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
+        this.employers = new HashSet<>();
     }
 
     public String getName() {
@@ -58,6 +78,14 @@ public class Customer {
         this.accounts = accounts;
     }
 
+    public Set<Employer> getEmployers() {
+        return employers;
+    }
+
+    public void setEmployers(Set<Employer> employers) {
+        this.employers = employers;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -66,7 +94,7 @@ public class Customer {
         if (!(o instanceof Customer customer)) {
             return false;
         }
-        return Objects.equals(id, customer.id)
+        return Objects.equals(getId(), customer.getId())
                 && Objects.equals(name, customer.name)
                 && Objects.equals(email, customer.email)
                 && Objects.equals(age, customer.age);
@@ -74,13 +102,13 @@ public class Customer {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, name, email, age);
+        return Objects.hash(getId(), name, email, age);
     }
 
     @Override
     public String toString() {
         return "Customer{"
-                + "id=" + id
+                + "id=" + getId()
                 + ", name='" + name + '\''
                 + ", email='" + email + '\''
                 + ", age=" + age

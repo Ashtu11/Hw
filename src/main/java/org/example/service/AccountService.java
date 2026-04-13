@@ -12,8 +12,8 @@ public class AccountService {
         this.accountDao = accountDao;
     }
 
-    public Account deposit(String number, double amount) {
-        if (amount <= 0) {
+    public Account deposit(String number, Double amount) {
+        if (amount == null || amount <= 0) {
             return null;
         }
         Account account = accountDao.findByNumber(number);
@@ -24,8 +24,8 @@ public class AccountService {
         return accountDao.save(account);
     }
 
-    public Account withdraw(String number, double amount) {
-        if (amount <= 0) {
+    public Account withdraw(String number, Double amount) {
+        if (amount == null || amount <= 0) {
             return null;
         }
         Account account = accountDao.findByNumber(number);
@@ -36,8 +36,8 @@ public class AccountService {
         return accountDao.save(account);
     }
 
-    public boolean transfer(String fromNumber, String toNumber, double amount) {
-        if (amount <= 0) {
+    public boolean transfer(String fromNumber, String toNumber, Double amount) {
+        if (amount == null || amount <= 0) {
             return false;
         }
         Account from = accountDao.findByNumber(fromNumber);

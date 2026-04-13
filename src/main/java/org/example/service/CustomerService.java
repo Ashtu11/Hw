@@ -46,7 +46,6 @@ public class CustomerService {
         if (customer == null) {
             return false;
         }
-        accountDao.deleteAll(customer.getAccounts());
         return customerDao.deleteById(id);
     }
 
@@ -68,7 +67,7 @@ public class CustomerService {
             return false;
         }
         Account account = accountDao.findByNumber(accountNumber);
-        if (account == null) {
+        if (account == null || account.getCustomer() == null || !account.getCustomer().getId().equals(customerId)) {
             return false;
         }
         boolean removedFromCustomer = customer.getAccounts().removeIf(a -> a.getNumber().equals(accountNumber));

@@ -1,30 +1,36 @@
 package org.example.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
 import java.util.Objects;
 import java.util.UUID;
 
-public class Account {
-    private Long id;
+@Entity
+@Table(name = "accounts")
+public class Account extends AbstractEntity {
     private String number;
+    @Enumerated(EnumType.STRING)
     private Currency currency;
     private Double balance;
+    @ManyToOne
+    @JoinColumn(name = "customer_id")
     @JsonIgnoreProperties("accounts")
     private Customer customer;
+
+    public Account() {
+    }
 
     public Account(Currency currency, Customer customer) {
         this.currency = currency;
         this.customer = customer;
         this.balance = 0.0;
         this.number = UUID.randomUUID().toString();
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
     }
 
     public String getNumber() {
@@ -59,6 +65,16 @@ public class Account {
         this.customer = customer;
     }
 
+    @PrePersist
+    public void beforeSave() {
+        if (number == null || number.isBlank()) {
+            number = UUID.randomUUID().toString();
+        }
+        if (balance == null) {
+            balance = 0.0;
+        }
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) {
@@ -67,7 +83,7 @@ public class Account {
         if (!(o instanceof Account account)) {
             return false;
         }
-        return Objects.equals(id, account.id)
+        return Objects.equals(getId(), account.getId())
                 && Objects.equals(number, account.number)
                 && currency == account.currency
                 && Objects.equals(balance, account.balance);
@@ -75,13 +91,13 @@ public class Account {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, number, currency, balance);
+        return Objects.hash(getId(), number, currency, balance);
     }
 
     @Override
     public String toString() {
         return "Account{"
-                + "id=" + id
+                + "id=" + getId()
                 + ", number='" + number + '\''
                 + ", currency=" + currency
                 + ", balance=" + balance
