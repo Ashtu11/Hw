@@ -1,57 +1,58 @@
 package org.example.dao;
 
-import java.util.ArrayList;
 import java.util.List;
+import org.example.dao.jpa.CustomerJpaRepository;
 import org.example.model.Customer;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class CustomerDao implements Dao<Customer> {
-    private final List<Customer> customers = new ArrayList<>();
-    private long idCounter = 1L;
+    private final CustomerJpaRepository repository;
+
+    public CustomerDao(CustomerJpaRepository repository) {
+        this.repository = repository;
+    }
 
     @Override
     public Customer save(Customer obj) {
-        if (obj.getId() == null) {
-            obj.setId(idCounter++);
-            customers.add(obj);
-            return obj;
-        }
-        deleteById(obj.getId());
-        customers.add(obj);
-        return obj;
+        return repository.save(obj);
     }
 
     @Override
     public boolean delete(Customer obj) {
-        return customers.remove(obj);
+        if (obj == null || obj.getId() == null || !repository.existsById(obj.getId())) {
+            return false;
+        }
+        repository.delete(obj);
+        return true;
     }
 
     @Override
     public void deleteAll(List<Customer> entities) {
-        customers.removeAll(entities);
+        repository.deleteAll(entities);
     }
 
     @Override
     public void saveAll(List<Customer> entities) {
-        entities.forEach(this::save);
+        repository.saveAll(entities);
     }
 
     @Override
     public List<Customer> findAll() {
-        return new ArrayList<>(customers);
+        return repository.findAll();
     }
 
     @Override
     public boolean deleteById(long id) {
-        return customers.removeIf(customer -> customer.getId() != null && customer.getId() == id);
+        if (!repository.existsById(id)) {
+            return false;
+        }
+        repository.deleteById(id);
+        return true;
     }
 
     @Override
     public Customer getOne(long id) {
-        return customers.stream()
-                .filter(customer -> customer.getId() != null && customer.getId() == id)
-                .findFirst()
-                .orElse(null);
+        return repository.findById(id).orElse(null);
     }
 }

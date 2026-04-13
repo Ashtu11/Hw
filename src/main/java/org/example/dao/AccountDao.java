@@ -1,64 +1,62 @@
 package org.example.dao;
 
-import java.util.ArrayList;
 import java.util.List;
+import org.example.dao.jpa.AccountJpaRepository;
 import org.example.model.Account;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class AccountDao implements Dao<Account> {
-    private final List<Account> accounts = new ArrayList<>();
-    private long idCounter = 1L;
+    private final AccountJpaRepository repository;
+
+    public AccountDao(AccountJpaRepository repository) {
+        this.repository = repository;
+    }
 
     @Override
     public Account save(Account obj) {
-        if (obj.getId() == null) {
-            obj.setId(idCounter++);
-            accounts.add(obj);
-            return obj;
-        }
-        deleteById(obj.getId());
-        accounts.add(obj);
-        return obj;
+        return repository.save(obj);
     }
 
     @Override
     public boolean delete(Account obj) {
-        return accounts.remove(obj);
+        if (obj == null || obj.getId() == null || !repository.existsById(obj.getId())) {
+            return false;
+        }
+        repository.delete(obj);
+        return true;
     }
 
     @Override
     public void deleteAll(List<Account> entities) {
-        accounts.removeAll(entities);
+        repository.deleteAll(entities);
     }
 
     @Override
     public void saveAll(List<Account> entities) {
-        entities.forEach(this::save);
+        repository.saveAll(entities);
     }
 
     @Override
     public List<Account> findAll() {
-        return new ArrayList<>(accounts);
+        return repository.findAll();
     }
 
     @Override
     public boolean deleteById(long id) {
-        return accounts.removeIf(account -> account.getId() != null && account.getId() == id);
+        if (!repository.existsById(id)) {
+            return false;
+        }
+        repository.deleteById(id);
+        return true;
     }
 
     @Override
     public Account getOne(long id) {
-        return accounts.stream()
-                .filter(account -> account.getId() != null && account.getId() == id)
-                .findFirst()
-                .orElse(null);
+        return repository.findById(id).orElse(null);
     }
 
     public Account findByNumber(String number) {
-        return accounts.stream()
-                .filter(account -> account.getNumber().equals(number))
-                .findFirst()
-                .orElse(null);
+        return repository.findByNumber(number).orElse(null);
     }
 }
