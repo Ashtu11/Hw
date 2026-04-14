@@ -1,8 +1,9 @@
 package org.example.controller;
 
-import org.example.dto.CreateEmployerRequest;
-import org.example.model.Employer;
-import org.example.service.EmployerService;
+import jakarta.validation.Valid;
+import org.example.dto.EmployerRequest;
+import org.example.dto.EmployerResponse;
+import org.example.facade.EmployerFacade;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -19,20 +20,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/employers")
 @CrossOrigin(origins = "http://localhost:3000")
 public class EmployerController {
-    private final EmployerService employerService;
+    private final EmployerFacade employerFacade;
 
-    public EmployerController(EmployerService employerService) {
-        this.employerService = employerService;
+    public EmployerController(EmployerFacade employerFacade) {
+        this.employerFacade = employerFacade;
     }
 
     @GetMapping
     public ResponseEntity<?> getAllEmployers() {
-        return ResponseEntity.ok(employerService.getAll());
+        return ResponseEntity.ok(employerFacade.getAll());
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getEmployer(@PathVariable long id) {
-        Employer employer = employerService.getById(id);
+        EmployerResponse employer = employerFacade.getById(id);
         if (employer == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employer not found");
         }
@@ -40,14 +41,13 @@ public class EmployerController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createEmployer(@RequestBody CreateEmployerRequest request) {
-        Employer employer = new Employer(request.getName(), request.getAddress());
-        return ResponseEntity.status(HttpStatus.CREATED).body(employerService.create(employer));
+    public ResponseEntity<?> createEmployer(@Valid @RequestBody EmployerRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(employerFacade.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateEmployer(@PathVariable long id, @RequestBody CreateEmployerRequest request) {
-        Employer updated = employerService.update(id, new Employer(request.getName(), request.getAddress()));
+    public ResponseEntity<?> updateEmployer(@PathVariable long id, @Valid @RequestBody EmployerRequest request) {
+        EmployerResponse updated = employerFacade.update(id, request);
         if (updated == null) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employer not found");
         }
@@ -56,7 +56,7 @@ public class EmployerController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteEmployer(@PathVariable long id) {
-        if (!employerService.delete(id)) {
+        if (!employerFacade.delete(id)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employer not found");
         }
         return ResponseEntity.noContent().build();
@@ -64,7 +64,7 @@ public class EmployerController {
 
     @PostMapping("/{employerId}/customers/{customerId}")
     public ResponseEntity<?> addCustomerToEmployer(@PathVariable long employerId, @PathVariable long customerId) {
-        if (!employerService.addCustomer(employerId, customerId)) {
+        if (!employerFacade.addCustomer(employerId, customerId)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employer or customer not found");
         }
         return ResponseEntity.ok("Customer added to employer");
@@ -72,7 +72,7 @@ public class EmployerController {
 
     @DeleteMapping("/{employerId}/customers/{customerId}")
     public ResponseEntity<?> removeCustomerFromEmployer(@PathVariable long employerId, @PathVariable long customerId) {
-        if (!employerService.removeCustomer(employerId, customerId)) {
+        if (!employerFacade.removeCustomer(employerId, customerId)) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employer or customer relation not found");
         }
         return ResponseEntity.noContent().build();

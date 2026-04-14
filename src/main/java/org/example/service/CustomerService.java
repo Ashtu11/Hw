@@ -1,78 +1,79 @@
 package org.example.service;
 
-import java.util.List;
-import org.example.dao.AccountDao;
-import org.example.dao.CustomerDao;
+import org.example.dao.jpa.AccountJpaRepository;
+import org.example.dao.jpa.CustomerJpaRepository;
 import org.example.model.Account;
 import org.example.model.Currency;
 import org.example.model.Customer;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
-    private final CustomerDao customerDao;
-    private final AccountDao accountDao;
+    private final CustomerJpaRepository customerRepository;
+    private final AccountJpaRepository accountRepository;
 
-    public CustomerService(CustomerDao customerDao, AccountDao accountDao) {
-        this.customerDao = customerDao;
-        this.accountDao = accountDao;
+    public CustomerService(CustomerJpaRepository customerRepository, AccountJpaRepository accountRepository) {
+        this.customerRepository = customerRepository;
+        this.accountRepository = accountRepository;
     }
 
-    public List<Customer> getAll() {
-        return customerDao.findAll();
+    public Page<Customer> getAll(int page, int size) {
+        return customerRepository.findAll(PageRequest.of(page, size));
     }
 
     public Customer getById(long id) {
-        return customerDao.getOne(id);
+        return customerRepository.findById(id).orElse(null);
     }
 
     public Customer create(Customer customer) {
-        return customerDao.save(customer);
+        return customerRepository.save(customer);
     }
 
     public Customer update(long id, Customer updatedCustomer) {
-        Customer existing = customerDao.getOne(id);
+        Customer existing = customerRepository.findById(id).orElse(null);
         if (existing == null) {
             return null;
         }
         existing.setName(updatedCustomer.getName());
         existing.setEmail(updatedCustomer.getEmail());
         existing.setAge(updatedCustomer.getAge());
-        return customerDao.save(existing);
+        existing.setPassword(updatedCustomer.getPassword());
+        existing.setPhoneNumber(updatedCustomer.getPhoneNumber());
+        return customerRepository.save(existing);
     }
 
     public boolean delete(long id) {
-        Customer customer = customerDao.getOne(id);
-        if (customer == null) {
+        if (!customerRepository.existsById(id)) {
             return false;
         }
-        return customerDao.deleteById(id);
+        customerRepository.deleteById(id);
+        return true;
     }
 
-    public Account createAccount(long customerId, Currency currency) {
-        Customer customer = customerDao.getOne(customerId);
+    public Account createAccount(long customerId, Currency currency, Double balance) {
+        Customer customer = customerRepository.findById(customerId).orElse(null);
         if (customer == null) {
             return null;
         }
         Account account = new Account(currency, customer);
-        accountDao.save(account);
+        if (balance != null) {
+            account.setBalance(balance);
+        }
         customer.getAccounts().add(account);
-        customerDao.save(customer);
+        customerRepository.save(customer);
         return account;
     }
 
     public boolean deleteAccount(long customerId, String accountNumber) {
-        Customer customer = customerDao.getOne(customerId);
-        if (customer == null) {
+        Customer customer = customerRepository.findById(customerId).orElse(null);
+        if (customer == null || !accountRepository.existsByNumberAndCustomerId(accountNumber, customerId)) {
             return false;
         }
-        Account account = accountDao.findByNumber(accountNumber);
-        if (account == null || account.getCustomer() == null || !account.getCustomer().getId().equals(customerId)) {
-            return false;
-        }
-        boolean removedFromCustomer = customer.getAccounts().removeIf(a -> a.getNumber().equals(accountNumber));
-        boolean removedFromDao = accountDao.delete(account);
-        customerDao.save(customer);
-        return removedFromCustomer && removedFromDao;
+        customer.getAccounts().removeIf(a -> a.getNumber().equals(accountNumber));
+        accountRepository.deleteByNumberAndCustomerId(accountNumber, customerId);
+        customerRepository.save(customer);
+        return true;
     }
 }
