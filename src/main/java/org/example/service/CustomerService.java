@@ -7,22 +7,16 @@ import org.example.model.Currency;
 import org.example.model.Customer;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CustomerService {
     private final CustomerJpaRepository customerRepository;
     private final AccountJpaRepository accountRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public CustomerService(
-            CustomerJpaRepository customerRepository,
-            AccountJpaRepository accountRepository,
-            PasswordEncoder passwordEncoder) {
+    public CustomerService(CustomerJpaRepository customerRepository, AccountJpaRepository accountRepository) {
         this.customerRepository = customerRepository;
         this.accountRepository = accountRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
     public Page<Customer> getAll(int page, int size) {
@@ -34,7 +28,6 @@ public class CustomerService {
     }
 
     public Customer create(Customer customer) {
-        customer.setPassword(passwordEncoder.encode(customer.getPassword()));
         return customerRepository.save(customer);
     }
 
@@ -46,7 +39,7 @@ public class CustomerService {
         existing.setName(updatedCustomer.getName());
         existing.setEmail(updatedCustomer.getEmail());
         existing.setAge(updatedCustomer.getAge());
-        existing.setPassword(passwordEncoder.encode(updatedCustomer.getPassword()));
+        existing.setPassword(updatedCustomer.getPassword());
         existing.setPhoneNumber(updatedCustomer.getPhoneNumber());
         return customerRepository.save(existing);
     }

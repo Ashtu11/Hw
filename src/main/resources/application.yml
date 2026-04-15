@@ -4,10 +4,6 @@ server:
 spring:
   profiles:
     active: local
-  security:
-    user:
-      name: admin
-      password: admin123
 
 ---
 spring:
