@@ -1,9 +1,10 @@
 package org.example.controller;
 
-import org.example.dto.AmountRequest;
-import org.example.dto.TransferRequest;
-import org.example.model.Account;
-import org.example.service.AccountService;
+import jakarta.validation.Valid;
+import org.example.dto.AccountResponse;
+import org.example.dto.AmountOperationRequest;
+import org.example.dto.TransferOperationRequest;
+import org.example.facade.AccountFacade;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -16,15 +17,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/accounts")
 @CrossOrigin(origins = "http://localhost:3000")
 public class AccountController {
-    private final AccountService accountService;
+    private final AccountFacade accountFacade;
 
-    public AccountController(AccountService accountService) {
-        this.accountService = accountService;
+    public AccountController(AccountFacade accountFacade) {
+        this.accountFacade = accountFacade;
     }
 
     @PostMapping("/deposit")
-    public ResponseEntity<?> deposit(@RequestBody AmountRequest request) {
-        Account account = accountService.deposit(request.getNumber(), request.getAmount());
+    public ResponseEntity<?> deposit(@Valid @RequestBody AmountOperationRequest request) {
+        AccountResponse account = accountFacade.deposit(request);
         if (account == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request or account not found");
         }
@@ -32,8 +33,8 @@ public class AccountController {
     }
 
     @PostMapping("/withdraw")
-    public ResponseEntity<?> withdraw(@RequestBody AmountRequest request) {
-        Account account = accountService.withdraw(request.getNumber(), request.getAmount());
+    public ResponseEntity<?> withdraw(@Valid @RequestBody AmountOperationRequest request) {
+        AccountResponse account = accountFacade.withdraw(request);
         if (account == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("Invalid request, account not found, or insufficient funds");
@@ -42,8 +43,8 @@ public class AccountController {
     }
 
     @PostMapping("/transfer")
-    public ResponseEntity<?> transfer(@RequestBody TransferRequest request) {
-        boolean success = accountService.transfer(request.getFromNumber(), request.getToNumber(), request.getAmount());
+    public ResponseEntity<?> transfer(@Valid @RequestBody TransferOperationRequest request) {
+        boolean success = accountFacade.transfer(request);
         if (!success) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                     .body("Invalid request, accounts not found, or insufficient funds");
