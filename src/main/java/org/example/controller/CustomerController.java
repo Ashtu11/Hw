@@ -1,10 +1,12 @@
 package org.example.controller;
 
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
 import org.example.dto.AccountRequest;
 import org.example.dto.AccountResponse;
 import org.example.dto.CustomerRequest;
 import org.example.dto.CustomerResponse;
+import org.example.exception.ApiClientException;
 import org.example.facade.CustomerFacade;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -23,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/customers")
 @CrossOrigin(origins = "http://localhost:3000")
+@Slf4j
 public class CustomerController {
     private final CustomerFacade customerFacade;
 
@@ -34,53 +37,60 @@ public class CustomerController {
     public ResponseEntity<Page<CustomerResponse>> getAllCustomers(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
+        log.info("Get all customers request received, page={}, size={}", page, size);
         return ResponseEntity.ok(customerFacade.getAll(page, size));
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getCustomer(@PathVariable long id) {
+    public ResponseEntity<CustomerResponse> getCustomer(@PathVariable long id) {
+        log.info("Get customer request received, id={}", id);
         CustomerResponse customer = customerFacade.getById(id);
         if (customer == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found");
+            throw new ApiClientException(HttpStatus.NOT_FOUND, "Customer not found");
         }
         return ResponseEntity.ok(customer);
     }
 
     @PostMapping
     public ResponseEntity<CustomerResponse> createCustomer(@Valid @RequestBody CustomerRequest request) {
+        log.info("Create customer request received");
         return ResponseEntity.status(HttpStatus.CREATED).body(customerFacade.create(request));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<?> updateCustomer(@PathVariable long id, @Valid @RequestBody CustomerRequest request) {
+    public ResponseEntity<CustomerResponse> updateCustomer(@PathVariable long id, @Valid @RequestBody CustomerRequest request) {
+        log.info("Update customer request received, id={}", id);
         CustomerResponse updated = customerFacade.update(id, request);
         if (updated == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found");
+            throw new ApiClientException(HttpStatus.NOT_FOUND, "Customer not found");
         }
         return ResponseEntity.ok(updated);
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteCustomer(@PathVariable long id) {
+    public ResponseEntity<Void> deleteCustomer(@PathVariable long id) {
+        log.info("Delete customer request received, id={}", id);
         if (!customerFacade.delete(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found");
+            throw new ApiClientException(HttpStatus.NOT_FOUND, "Customer not found");
         }
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/{id}/accounts")
-    public ResponseEntity<?> createAccount(@PathVariable long id, @Valid @RequestBody AccountRequest request) {
+    public ResponseEntity<AccountResponse> createAccount(@PathVariable long id, @Valid @RequestBody AccountRequest request) {
+        log.info("Create account request for customer id={}", id);
         AccountResponse account = customerFacade.createAccount(id, request);
         if (account == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Customer not found");
+            throw new ApiClientException(HttpStatus.NOT_FOUND, "Customer not found");
         }
         return ResponseEntity.status(HttpStatus.CREATED).body(account);
     }
 
     @DeleteMapping("/{id}/accounts/{number}")
-    public ResponseEntity<?> deleteAccount(@PathVariable long id, @PathVariable String number) {
+    public ResponseEntity<Void> deleteAccount(@PathVariable long id, @PathVariable String number) {
+        log.info("Delete account request received, customer id={}, account number={}", id, number);
         if (!customerFacade.deleteAccount(id, number)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Account or customer not found");
+            throw new ApiClientException(HttpStatus.NOT_FOUND, "Account or customer not found");
         }
         return ResponseEntity.noContent().build();
     }

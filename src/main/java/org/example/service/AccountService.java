@@ -8,9 +8,11 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountService {
     private final AccountJpaRepository accountRepository;
+    private final AccountStateNotifier accountStateNotifier;
 
-    public AccountService(AccountJpaRepository accountRepository) {
+    public AccountService(AccountJpaRepository accountRepository, AccountStateNotifier accountStateNotifier) {
         this.accountRepository = accountRepository;
+        this.accountStateNotifier = accountStateNotifier;
     }
 
     @Transactional
@@ -23,7 +25,9 @@ public class AccountService {
             return null;
         }
         account.setBalance(account.getBalance() + amount);
-        return accountRepository.save(account);
+        Account saved = accountRepository.save(account);
+        accountStateNotifier.notifyStateChanged(saved, "DEPOSIT");
+        return saved;
     }
 
     @Transactional
@@ -36,7 +40,9 @@ public class AccountService {
             return null;
         }
         account.setBalance(account.getBalance() - amount);
-        return accountRepository.save(account);
+        Account saved = accountRepository.save(account);
+        accountStateNotifier.notifyStateChanged(saved, "WITHDRAW");
+        return saved;
     }
 
     @Transactional
@@ -51,8 +57,10 @@ public class AccountService {
         }
         from.setBalance(from.getBalance() - amount);
         to.setBalance(to.getBalance() + amount);
-        accountRepository.save(from);
-        accountRepository.save(to);
+        Account savedFrom = accountRepository.save(from);
+        Account savedTo = accountRepository.save(to);
+        accountStateNotifier.notifyStateChanged(savedFrom, "TRANSFER_OUT");
+        accountStateNotifier.notifyStateChanged(savedTo, "TRANSFER_IN");
         return true;
     }
 }
