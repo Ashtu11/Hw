@@ -1,9 +1,12 @@
 package org.example.controller;
 
-import org.example.dto.AmountRequest;
-import org.example.dto.TransferRequest;
-import org.example.model.Account;
-import org.example.service.AccountService;
+import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+import org.example.dto.AccountResponse;
+import org.example.dto.AmountOperationRequest;
+import org.example.dto.TransferOperationRequest;
+import org.example.exception.ApiClientException;
+import org.example.facade.AccountFacade;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -15,39 +18,50 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/accounts")
 @CrossOrigin(origins = "http://localhost:3000")
+@Slf4j
 public class AccountController {
-    private final AccountService accountService;
+    private final AccountFacade accountFacade;
 
-    public AccountController(AccountService accountService) {
-        this.accountService = accountService;
+    public AccountController(AccountFacade accountFacade) {
+        this.accountFacade = accountFacade;
     }
 
     @PostMapping("/deposit")
-    public ResponseEntity<?> deposit(@RequestBody AmountRequest request) {
-        Account account = accountService.deposit(request.getNumber(), request.getAmount());
+    public ResponseEntity<AccountResponse> deposit(@Valid @RequestBody AmountOperationRequest request) {
+        log.info("Deposit request received for account {}", request.getNumber());
+        AccountResponse account = accountFacade.deposit(request);
         if (account == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid request or account not found");
+            throw new ApiClientException(HttpStatus.BAD_REQUEST, "Invalid request or account not found");
         }
+        log.info("Deposit completed for account {}", request.getNumber());
         return ResponseEntity.ok(account);
     }
 
     @PostMapping("/withdraw")
-    public ResponseEntity<?> withdraw(@RequestBody AmountRequest request) {
-        Account account = accountService.withdraw(request.getNumber(), request.getAmount());
+    public ResponseEntity<AccountResponse> withdraw(@Valid @RequestBody AmountOperationRequest request) {
+        log.info("Withdraw request received for account {}", request.getNumber());
+        AccountResponse account = accountFacade.withdraw(request);
         if (account == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Invalid request, account not found, or insufficient funds");
+            throw new ApiClientException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid request, account not found, or insufficient funds"
+            );
         }
+        log.info("Withdraw completed for account {}", request.getNumber());
         return ResponseEntity.ok(account);
     }
 
     @PostMapping("/transfer")
-    public ResponseEntity<?> transfer(@RequestBody TransferRequest request) {
-        boolean success = accountService.transfer(request.getFromNumber(), request.getToNumber(), request.getAmount());
+    public ResponseEntity<String> transfer(@Valid @RequestBody TransferOperationRequest request) {
+        log.info("Transfer request received from account {} to account {}", request.getFromNumber(), request.getToNumber());
+        boolean success = accountFacade.transfer(request);
         if (!success) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Invalid request, accounts not found, or insufficient funds");
+            throw new ApiClientException(
+                    HttpStatus.BAD_REQUEST,
+                    "Invalid request, accounts not found, or insufficient funds"
+            );
         }
+        log.info("Transfer completed from account {} to account {}", request.getFromNumber(), request.getToNumber());
         return ResponseEntity.ok("Transfer completed");
     }
 }
